@@ -92,9 +92,11 @@ obtain() {
   fi
   command -v ssh-keygen >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openssh-client >> "$LOG" 2>&1
   install -d -m 0700 "$dir"
-  # What the latest release holds (asked again after an hour).
+  # The repository's releases (asked again after an hour). Wrennie's newest is picked out of them
+  # below, never taken from the one GitHub calls "latest": the repository holds this app's
+  # releases too, and "latest" may name one of those.
   if [[ ! -s $dir/release.json || -n "$(find "$dir/release.json" -mmin +60 2>/dev/null)" ]]; then
-    if ! fetch 30 "$RELEASES/releases/latest" "$dir/release.json.new"; then
+    if ! fetch 30 "$RELEASES/releases?per_page=100" "$dir/release.json.new"; then
       rm -f "$dir/release.json.new"
       CODE=unreachable WHY="Wrennie's release couldn't be reached on GitHub just now. Check that this Pi is online, then try again."
       return 1
@@ -108,19 +110,34 @@ import re
 import sys
 
 try:
-    release = json.load(open(sys.argv[1], encoding="utf-8"))
-    tag = release["tag_name"]
-    assets = {a["name"]: a["browser_download_url"] for a in release["assets"]}
-except (OSError, ValueError, KeyError, TypeError):
+    releases = json.load(open(sys.argv[1], encoding="utf-8"))
+except (OSError, ValueError):
     sys.exit(1)
-bundles = [name for name in assets if re.fullmatch(r"wrennie-[0-9A-Za-z.+-]+[.]tar[.]gz", name)]
-wanted = ["install.sh", "install.sh.sig"] + bundles[:1] + [name + ".sig" for name in bundles[:1]]
-if len(bundles) != 1 or not re.fullmatch(r"v[0-9]+[.][0-9]+[.][0-9]+", tag or ""):
+# Wrennie's own, out for everyone: not a draft or a trial, tagged with a version number, and
+# carrying that version's bundle (which is what tells it from a release of this app).
+best = None
+for release in releases if isinstance(releases, list) else []:
+    try:
+        if release["draft"] is not False or release["prerelease"] is not False:
+            continue
+        tag = release["tag_name"]
+        assets = {a["name"]: a["browser_download_url"] for a in release["assets"]}
+    except (KeyError, TypeError):
+        continue
+    numbered = re.fullmatch(r"v([0-9]{1,5})[.]([0-9]{1,5})[.]([0-9]{1,5})", tag if isinstance(tag, str) else "")
+    if not numbered or "wrennie-" + tag[1:] + ".tar.gz" not in assets:
+        continue
+    number = tuple(int(n) for n in numbered.groups())
+    if best is None or number > best[0]:
+        best = (number, tag, assets)
+if best is None:
     sys.exit(1)
-for name in wanted:
+_, tag, assets = best
+bundle = "wrennie-" + tag[1:] + ".tar.gz"
+for name in ("install.sh", "install.sh.sig", bundle, bundle + ".sig"):
     if not str(assets.get(name, "")).startswith("https://github.com/"):
         sys.exit(1)
-print(tag, assets["install.sh"], bundles[0], assets[bundles[0]])
+print(tag, assets["install.sh"], bundle, assets[bundle])
 PY
 )" || { CODE=release WHY="Wrennie's latest release on GitHub isn't complete yet. Try again later."; return 1; }
   read -r tag installer_url bundle_name bundle_url <<< "$listed"

@@ -28,12 +28,40 @@ function release_update_sha($sha) {
   return is_string($sha) && preg_match('/^[0-9a-f]{40}$/D', $sha);
 }
 
+// From its launch on, Wrennie's releases are published in this same repository. Each carries its
+// bundle, wrennie-<version>.tar.gz, which is what tells one from a release of this app.
+function release_update_is_wrennie($release) {
+  $assets = is_array($release) ? ($release['assets'] ?? null) : null;
+  if (!is_array($assets)) return false;
+  foreach ($assets as $asset) {
+    $name = is_array($asset) ? ($asset['name'] ?? null) : null;
+    if (is_string($name) && preg_match('/^wrennie-[0-9A-Za-z.+-]+\.tar\.gz$/D', $name)) return true;
+  }
+  return false;
+}
+
+function release_update_stable($release) {
+  if (!is_array($release)) return false;
+  $tag = $release['tag_name'] ?? '';
+  return ($release['draft'] ?? true) === false && ($release['prerelease'] ?? true) === false
+    && is_string($tag) && preg_match('/^v[0-9]+\.[0-9]+\.[0-9]+$/D', $tag) && !empty($release['published_at']);
+}
+
 function release_update_latest($http) {
   $data = $http('/releases/latest');
-  $tag = $data['tag_name'] ?? '';
-  if (($data['draft'] ?? true) !== false || ($data['prerelease'] ?? true) !== false
-      || !is_string($tag) || !preg_match('/^v[0-9]+\.[0-9]+\.[0-9]+$/D', $tag)
-      || empty($data['published_at'])) throw new RuntimeException('No stable release');
+  if (release_update_is_wrennie($data)) {
+    // The one GitHub calls "latest" is Wrennie's: this app's newest is the highest-numbered of its own.
+    $data = null;
+    foreach ($http('/releases?per_page=30') as $release) {
+      if (release_update_is_wrennie($release) || !release_update_stable($release)) continue;
+      if ($data === null || version_compare(substr($release['tag_name'], 1), substr($data['tag_name'], 1), '>')) {
+        $data = $release;
+      }
+    }
+    if ($data === null) throw new RuntimeException('No stable release');
+  }
+  if (!release_update_stable($data)) throw new RuntimeException('No stable release');
+  $tag = $data['tag_name'];
   // target_commitish can be a moving branch. Resolve the actual published tag.
   $ref = $http('/git/ref/tags/' . rawurlencode($tag));
   $object = $ref['object'] ?? [];

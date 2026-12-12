@@ -72,5 +72,62 @@ def test_the_notice_can_be_put_away_and_is_never_on_the_page_itself():
     assert "wrennie-notice-until" in notice and "putNoticeAway(30)" in SCRIPT
 
 
+def test_wrennies_own_newest_release_is_picked_out(tmp_path):
+    # After launch day one repository holds both apps' releases, and Enhanced's are numbered higher.
+    # The mover asks for the list (never the one GitHub calls "latest") and picks Wrennie's newest:
+    # the part that picks is run here, as the mover runs it.
+    import json
+    import subprocess
+    import sys
+
+    assert '"$RELEASES/releases?per_page=100"' in MOVER and "releases/latest" not in MOVER
+    picker = MOVER.split("<<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
+
+    def release(tag, *names, **more):
+        files = [{"name": n, "browser_download_url": f"https://github.com/o/r/releases/download/{tag}/{n}"} for n in names]
+        return {"tag_name": tag, "draft": False, "prerelease": False, "assets": files, **more}
+
+    def whole(version):
+        bundle = f"wrennie-{version}.tar.gz"
+        return ("install.sh", "install.sh.sig", bundle, bundle + ".sig")
+
+    def picked(releases):
+        listing = tmp_path / "release.json"
+        listing.write_text(json.dumps(releases), encoding="utf-8")
+        done = subprocess.run([sys.executable, "-c", picker, str(listing)], capture_output=True, text=True)
+        return done.returncode, done.stdout.split()
+
+    theirs = [release("v2.9.0", "notes.txt"), release("v2.8.4")]
+    trial = release("v0.3.0", *whole("0.3.0"), prerelease=True)
+    draft = release("v0.2.9", *whole("0.2.9"), draft=True)
+    code, said = picked([theirs[0], trial, draft, release("v0.2.0", *whole("0.2.0")), release("v0.10.1", *whole("0.10.1")), theirs[1]])
+    assert code == 0 and said[0] == "v0.10.1" and said[2] == "wrennie-0.10.1.tar.gz"
+    assert said[1].endswith("/v0.10.1/install.sh") and said[3].endswith("/v0.10.1/wrennie-0.10.1.tar.gz")
+    # Nothing of Wrennie's out yet, a newest release still missing its signatures, an answer that
+    # isn't a list of releases: nothing is picked.
+    assert picked([*theirs, trial, draft])[0] == 1
+    assert picked([release("v0.2.0", *whole("0.2.0")), release("v0.2.1", "install.sh", "wrennie-0.2.1.tar.gz")])[0] == 1
+    assert picked({"message": "Moved Permanently"})[0] == 1
+    # A file offered from anywhere but GitHub is never taken.
+    elsewhere = release("v0.2.2", *whole("0.2.2"))
+    elsewhere["assets"][0]["browser_download_url"] = "https://example.test/install.sh"
+    assert picked([elsewhere])[0] == 1
+
+
+def test_enhanceds_own_update_check_never_takes_a_release_of_wrennie():
+    # (Read as text: there is no PHP where these tests run. The page and this check still need a
+    # run on a real PHP before any of it is published.)
+    checker = (ROOT / "scripts" / "release_updates.php").read_text(encoding="utf-8")
+    assert "function release_update_is_wrennie($release)" in checker
+    assert "preg_match('/^wrennie-[0-9A-Za-z.+-]+\\.tar\\.gz$/D', $name)" in checker
+    latest = checker.split("function release_update_latest($http) {", 1)[1].split("\nfunction ", 1)[0]
+    assert "if (release_update_is_wrennie($data)) {" in latest and "$http('/releases?per_page=30')" in latest
+    assert "if (release_update_is_wrennie($release) || !release_update_stable($release)) continue;" in latest
+    assert latest.index("if (!release_update_stable($data))") < latest.index("/git/ref/tags/")
+    # Every brace and bracket it opens, it closes (the least a parser would ask).
+    for opened, closed in ("{}", "()", "[]"):
+        assert checker.count(opened) == checker.count(closed), opened
+
+
 def test_the_release_check_follows_a_renamed_repository():
     assert "--location --proto-redir =https --max-redirs 3" in RELEASES and "--proto =https" in RELEASES
