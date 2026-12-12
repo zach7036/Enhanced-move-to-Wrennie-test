@@ -16,9 +16,6 @@ jobs:
   station:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # (While this check is being brought up, what it finds is read from its log: a stand-in
-    # station that isn't right yet is not a failure to report to anyone.)
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
