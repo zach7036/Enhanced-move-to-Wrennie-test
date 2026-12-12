@@ -292,6 +292,10 @@ move dies 0
 is "and the page is told what is known" '"The move stopped before it was done." in d["message"] and "stand-in: stopping without a word" in d["log"]'
 
 echo "== Nothing unsigned from the internet =="
+# This copy carries Wrennie's key. One from before there was a key (the file put aside) is asked
+# first: it downloads nothing.
+[[ -s $APP/scripts/wrennie_signers ]] && ok "this copy carries Wrennie's key" || bad "this copy carries Wrennie's key"
+mv "$APP/scripts/wrennie_signers" "$WORK/signers.kept" 2>/dev/null || true
 mv "$CONF" "$CONF.away"
 ask "with no rehearsal folder and no key, a look" 200 "$API?action=check" "${AUTH[@]}" "${XHR[@]}"
 is "downloads nothing, and says why" 'd["can"] is False and d["asked"] is False and d["code"] == "unsigned" and "no key to check" in d["why"]'
@@ -301,7 +305,8 @@ is "for the same reason" 'd["step"] == "download" and "no key to check" in d["me
 [[ ! -e $TRIAL/called ]] && ok "the installer was never run" || bad "the installer was never run"
 [[ ! -e $STATE/release ]] && ok "and nothing was fetched" || bad "and nothing was fetched"
 mv "$CONF.away" "$CONF"
-# A rehearsal's files that carry signatures are held to them, with the key this copy carries.
+# A rehearsal's files that carry signatures are held to them, with the key this copy carries
+# (a key made here, standing in for Wrennie's: nothing here can sign with the real one).
 ssh-keygen -q -t ed25519 -N '' -C stand-in -f "$WORK/key"
 printf 'wrennie-release %s\n' "$(cut -d' ' -f1,2 "$WORK/key.pub")" > "$APP/scripts/wrennie_signers"
 for file in "$TRIAL/install.sh" "$TRIAL/wrennie-0.0.0.tar.gz"; do
@@ -319,6 +324,10 @@ move "done" 0
 # (Back as it was, for whatever asks next.)
 install -m 0755 "$REPO/tests/wrennie_stand_in_installer.sh" "$TRIAL/install.sh"
 rm -f "$TRIAL"/*.sig "$TRIAL/allowed_signers" "$APP/scripts/wrennie_signers" "$TRIAL/ends" "$TRIAL/called"
+if [[ -f $WORK/signers.kept ]]; then
+  install -m 0644 "$WORK/signers.kept" "$APP/scripts/wrennie_signers"
+  chown birdnet: "$APP/scripts/wrennie_signers"
+fi
 echo 1 > "$TRIAL/pace"
 
 echo "== What PHP said along the way =="

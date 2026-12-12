@@ -22,6 +22,16 @@ COMMON = (ROOT / "scripts" / "common.php").read_text(encoding="utf-8")
 RELEASES = (ROOT / "scripts" / "release_updates.php").read_text(encoding="utf-8")
 
 
+def test_this_copy_carries_wrennies_key_and_only_its_public_half():
+    signers = (ROOT / "scripts" / "wrennie_signers").read_text(encoding="utf-8")
+    (line,) = [written for written in signers.splitlines() if written.strip()]
+    who, namespaces, kind, key = line.split()
+    # The name and the purpose the mover asks ssh-keygen for, and a key of the kind Wrennie signs with.
+    assert (who, namespaces, kind) == ("wrennie-release", 'namespaces="wrennie-release"', "ssh-ed25519")
+    assert key.startswith("AAAAC3NzaC1lZDI1NTE5") and "PRIVATE" not in signers
+    assert '-I wrennie-release -n wrennie-release' in MOVER
+
+
 def test_nothing_unsigned_from_the_internet_is_run():
     obtain = MOVER[MOVER.index("obtain() {") : MOVER.index("keep_log() {")]
     downloads = obtain[obtain.index("if [[ ! -f $SIGNERS ]]; then") :]
