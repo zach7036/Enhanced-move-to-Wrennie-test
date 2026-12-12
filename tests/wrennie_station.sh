@@ -204,7 +204,8 @@ clean "PHP finds nothing wrong in it"
 has "carries the notice" 'id="wrennieNotice"'
 has "which says what it is" "<strong>Wrennie is here.</strong>"
 has "and leads to the page" 'href="?view=Wrennie"'
-has "the menu has the page too" 'value="Wrennie" form="views">Move to Wrennie</button>'
+ask "the Tools page" 200 "/?view=Tools" "${AUTH[@]}"
+has "lists the page with the owner's other tools" 'value="Wrennie" form="views">Move to Wrennie</button>'
 ask "another page" 200 "/?view=Species"
 clean "PHP finds nothing wrong in it"
 has "carries it too" 'id="wrennieNotice"'
