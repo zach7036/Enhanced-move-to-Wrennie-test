@@ -87,6 +87,8 @@ function nav_icon($name) {
   <script src="static/ui-helpers.js?v=<?php echo (int)@filemtime('static/ui-helpers.js'); ?>" defer></script>
   <script src="static/palette.js?v=<?php echo filemtime('static/palette.js'); ?>" defer></script>
   <script id="releaseUpdatesScript" src="static/release-updates.js?v=<?php echo (int)filemtime('static/release-updates.js'); ?>" data-silenced="<?php echo (($config['SILENCE_UPDATE_INDICATOR'] ?? '') == 1) ? '1' : '0'; ?>" defer></script>
+  <link rel="stylesheet" href="static/css/wrennie.css?v=<?php echo (int)@filemtime('static/css/wrennie.css'); ?>">
+  <script src="static/wrennie.js?v=<?php echo (int)@filemtime('static/wrennie.js'); ?>" defer></script>
 </head>
 <body>
 <div id="live-audio-panel">
@@ -452,6 +454,20 @@ function copyOutput(elem) {
 
 <div class="views">
 <?php
+/* Wrennie, the next version of BirdNET-Pi Enhanced: a notice on every page until its owner puts it
+   away ("Not now", for a month, in that browser) or has silenced update notices in Settings. */
+if (($config['SILENCE_UPDATE_INDICATOR'] ?? '') != 1 && !in_array($current_view, ['Wrennie', 'Kiosk'], true) && !isset($_GET['submit'])) { ?>
+<aside id="wrennieNotice" class="wrennie-notice" aria-label="Wrennie, the next version of BirdNET-Pi Enhanced">
+  <span class="wrennie-mark" aria-hidden="true"><svg viewBox="210 240 875 800" focusable="false"><path fill-rule="evenodd" d="M228 818 L669 329 C714 279 766 255 821 255 C893 255 956 302 974 373 L1069 402 L974 457 L974 583 C974 709 894 818 785 818 L785 615 L590 818 Z M900 391 A33.5 33.5 0 1 0 833 391 A33.5 33.5 0 1 0 900 391 Z"/><path d="M590 818 H785 L610 1024 H414 Z"/></svg></span>
+  <p><strong>Wrennie is here.</strong> The next version of BirdNET-Pi Enhanced is ready for this station. Your history comes with you, and you can go back.</p>
+  <div class="wrennie-notice-actions">
+    <a class="wrennie-button" href="?view=Wrennie">See what&rsquo;s new</a>
+    <button type="button" class="wrennie-quiet" id="wrennieNoticeLater">Not now</button>
+  </div>
+</aside>
+<script>(function(){try{if(Number(localStorage.getItem('wrennie-notice-until')||0)>Date.now())document.getElementById('wrennieNotice').hidden=true;}catch(e){}})();</script>
+<?php } ?>
+<?php
 function update_species_list($filename, $species, $add) {
     if($add){
         $str = file_get_contents($filename);
@@ -499,6 +515,10 @@ if(isset($_GET['view'])){
   if($_GET['view'] == "Now"){include('scripts/now.php');}
   if($_GET['view'] == "Live"){include('scripts/live.php');}
   if($_GET['view'] == "Doctor"){include('scripts/doctor.php');}
+  if($_GET['view'] == "Wrennie"){
+    ensure_authenticated();
+    include('scripts/wrennie.php');
+  }
   if($_GET['view'] == "Review"){include('scripts/review.php');}
   if($_GET['view'] == "Timeline"){include('scripts/timeline.php');}
   if($_GET['view'] == "Bird"){include('scripts/bird.php');}
@@ -543,6 +563,7 @@ if(isset($_GET['view'])){
                 <button type=\"submit\" name=\"view\" value=\"System Controls\" form=\"views\">System Controls".$updatediv."</button>
                 <button type=\"submit\" name=\"view\" value=\"Services\" form=\"views\">Services</button>
                 <button type=\"submit\" name=\"view\" value=\"View Log\" form=\"views\">Log</button>
+                <button type=\"submit\" name=\"view\" value=\"Wrennie\" form=\"views\">Move to Wrennie</button>
               </div>
               <div class=\"tools-group\">
                 <h3>📂 Data & Files</h3>

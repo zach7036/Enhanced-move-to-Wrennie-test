@@ -213,7 +213,8 @@ function is_protected_view($view) {
     'Webterm',
     'Adminer',
     'File',
-    'System Controls'
+    'System Controls',
+    'Wrennie'
   ];
   return in_array($view, $protected_views);
 }

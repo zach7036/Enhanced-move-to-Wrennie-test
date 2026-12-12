@@ -8,10 +8,11 @@ const BIRDNET_RELEASE_INTERVAL = 86400;
 function release_update_http($path, $deadline) {
   $remaining = min(4, $deadline - microtime(true));
   if ($remaining <= 0 || !function_exists('exec')) throw new RuntimeException('Check unavailable');
-  // Fixed host, no redirects, no credentials, bounded transfer/time, normal TLS verification.
+  // Fixed host, no credentials, bounded transfer/time, normal TLS verification. GitHub's own
+  // forwarding is followed (https only, a few hops): a renamed repository answers "moved".
   $url = 'https://api.github.com/repos/' . BIRDNET_RELEASE_REPO . $path;
   $curl = PHP_OS_FAMILY === 'Windows' ? 'curl.exe' : '/usr/bin/curl';
-  $command = escapeshellarg($curl) . ' --disable --fail --silent --show-error --proto =https --connect-timeout 2 --max-time '
+  $command = escapeshellarg($curl) . ' --disable --fail --silent --show-error --proto =https --location --proto-redir =https --max-redirs 3 --connect-timeout 2 --max-time '
     . escapeshellarg((string)$remaining) . ' --max-filesize 2097152 --header '
     . escapeshellarg('Accept: application/vnd.github+json') . ' --user-agent BirdNET-Pi-Release-Check ' . escapeshellarg($url);
   $lines = [];
