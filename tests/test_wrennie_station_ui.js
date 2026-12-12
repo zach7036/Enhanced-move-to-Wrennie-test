@@ -202,8 +202,15 @@ test('a Pi that can never run Wrennie is told so plainly: nothing to press, and 
 });
 
 test('without the owner\'s sign-in the page isn\'t shown', {skip}, async t => {
+  // (A browser asks for the sign-in here. One with nobody to ask gives up, which is as good.)
   const page = await station(t, {signedIn: false});
-  const response = await page.goto(base + '/?view=Wrennie');
-  assert.equal(response.status(), 401);
+  let status = 0;
+  try {
+    status = (await page.goto(base + '/?view=Wrennie')).status();
+  } catch (error) {
+    assert.match(String(error), /ERR_INVALID_AUTH_CREDENTIALS/);
+  }
+  assert.ok(status === 0 || status === 401, 'asked to sign in, got ' + status);
   assert.equal(await page.locator('#wrenniePage').count(), 0);
+  assert.equal(await page.locator('#wrennieStart').count(), 0);
 });
