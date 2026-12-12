@@ -27,6 +27,11 @@
   const startButton = el('wrennieStart');
   const retryButton = el('wrennieRetry');
   const stands = el('wrennieStands');
+  const grid = page.querySelector('.wrennie-grid');
+  const lede = page.querySelector('.wrennie-lede');
+  const ledeText = lede.textContent;
+  const heading = page.querySelector('.wrennie-head h2');
+  const headingText = heading.textContent;
   const ORDER = ['download', 'install', 'history', 'model', 'start', 'takeover', 'ready'];
   let found = null;        // what the last look at this Pi found
   let code = '';           // the setup code Wrennie will ask for: handed over when it opens
@@ -81,21 +86,36 @@
   function showCheck(data) {
     found = data;
     share.hidden = true;
+    grid.hidden = false;
+    lede.textContent = ledeText;
+    heading.textContent = headingText;
+    stands.parentElement.hidden = false;
     retryButton.hidden = true;
     startButton.hidden = false;
     startButton.textContent = 'Move this station to Wrennie';
     stands.textContent = 'Nothing changes until you press the button.';
     if (!data.can) {
+      // (The installer's reasons follow its own "Stopped:", so they start small.)
+      const why = data.why ? data.why.charAt(0).toUpperCase() + data.why.slice(1) : '';
       startButton.hidden = true;
       retryButton.hidden = false;
       if (data.asked === false) {
-        say(verdict, 'unsure', 'This Pi couldn’t be looked at just now', [data.why, 'BirdNET-Pi Enhanced carries on as it is.']);
+        say(verdict, 'unsure', 'This Pi couldn’t be looked at just now', [why, 'BirdNET-Pi Enhanced carries on as it is.']);
         stands.textContent = '';
       } else {
-        say(verdict, 'no', 'This Pi can’t run Wrennie as it is', [data.why]);
-        stands.textContent = 'BirdNET-Pi Enhanced carries on as it is.';
-        // (A Pi that is too small stays too small: the notice needn't come back.)
-        if (data.code === 'memory' || data.code === 'system') putNoticeAway(3650);
+        // A Pi that is too small stays too small: what moving would bring isn't dangled before its
+        // owner, there is nothing to look at again, and the notice needn't come back.
+        const never = data.code === 'memory' || data.code === 'system';
+        say(verdict, 'no', never ? 'This Pi can’t run Wrennie' : 'This Pi can’t run Wrennie as it is', [why]);
+        stands.textContent = /carries on as it is/.test(why) ? '' : 'BirdNET-Pi Enhanced carries on as it is.';
+        if (never) {
+          retryButton.hidden = true;
+          grid.hidden = true;
+          heading.textContent = 'Wrennie';
+          lede.textContent = 'Wrennie is the new app from the maker of BirdNET-Pi Enhanced.';
+          stands.parentElement.hidden = !stands.textContent;
+          putNoticeAway(3650);
+        }
       }
       ready();
       return;

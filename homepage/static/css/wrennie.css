@@ -62,7 +62,7 @@
 .wrennie-small { margin: 10px 0 0; font-size: 0.88rem; line-height: 1.45; color: var(--text-secondary, #64748b); }
 
 .wrennie-verdict { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; line-height: 1.45; }
-.wrennie-verdict[hidden] { display: none; }
+.wrennie-verdict[hidden], .wrennie-grid[hidden] { display: none; }
 .wrennie-verdict strong { display: block; font-size: 1rem; }
 .wrennie-verdict p { margin: 4px 0 0; font-size: 0.93rem; }
 .wrennie-wait { background: var(--border-light, #f1f5f9); color: var(--text-primary, #334155); }
