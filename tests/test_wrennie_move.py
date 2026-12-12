@@ -2,8 +2,15 @@
 nothing unsigned from the internet is ever run, only the station's owner may ask, and the page is
 reached the way the other owner's pages are."""
 
+import json
+import os
 import re
+import shutil
+import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 MOVER = (ROOT / "scripts" / "wrennie_move.sh").read_text(encoding="utf-8")
@@ -76,10 +83,6 @@ def test_wrennies_own_newest_release_is_picked_out(tmp_path):
     # After launch day one repository holds both apps' releases, and Enhanced's are numbered higher.
     # The mover asks for the list (never the one GitHub calls "latest") and picks Wrennie's newest:
     # the part that picks is run here, as the mover runs it.
-    import json
-    import subprocess
-    import sys
-
     assert '"$RELEASES/releases?per_page=100"' in MOVER and "releases/latest" not in MOVER
     picker = MOVER.split("<<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
 
@@ -115,8 +118,7 @@ def test_wrennies_own_newest_release_is_picked_out(tmp_path):
 
 
 def test_enhanceds_own_update_check_never_takes_a_release_of_wrennie():
-    # (Read as text: there is no PHP where these tests run. The page and this check still need a
-    # run on a real PHP before any of it is published.)
+    # (Read as text, for where there is no PHP. The next test runs it.)
     checker = (ROOT / "scripts" / "release_updates.php").read_text(encoding="utf-8")
     assert "function release_update_is_wrennie($release)" in checker
     assert "preg_match('/^wrennie-[0-9A-Za-z.+-]+\\.tar\\.gz$/D', $name)" in checker
@@ -127,6 +129,72 @@ def test_enhanceds_own_update_check_never_takes_a_release_of_wrennie():
     # Every brace and bracket it opens, it closes (the least a parser would ask).
     for opened, closed in ("{}", "()", "[]"):
         assert checker.count(opened) == checker.count(closed), opened
+
+
+def test_enhanceds_own_update_check_run_on_a_real_php():
+    """The same, run: with Wrennie's release the one GitHub calls "latest", this app's update check
+    finds the highest-numbered of its own; with its own "latest", it asks for nothing more."""
+    php = os.environ.get("BIRDNET_TEST_PHP") or shutil.which("php")
+    if not php:
+        pytest.skip("Set BIRDNET_TEST_PHP to a PHP CLI")
+    code = """
+        require $argv[1];
+        $in = json_decode(stream_get_contents(STDIN), true);
+        $asked = [];
+        $http = function ($path) use ($in, &$asked) {
+            $asked[] = $path;
+            if ($path === '/releases/latest') return $in['latest'];
+            if ($path === '/releases?per_page=30') return $in['all'];
+            if (strpos($path, '/git/ref/tags/') === 0) return ['object' => ['sha' => str_repeat('b', 40), 'type' => 'commit']];
+            throw new RuntimeException('unexpected ' . $path);
+        };
+        try { $out = ['release' => release_update_latest($http)]; }
+        catch (RuntimeException $e) { $out = ['error' => $e->getMessage()]; }
+        echo json_encode($out + ['asked' => $asked]);
+    """
+
+    def latest(newest, everything):
+        result = subprocess.run(
+            [php, "-d", "display_errors=1", "-d", "error_reporting=E_ALL", "-r", code, str(ROOT / "scripts" / "release_updates.php")],
+            input=json.dumps({"latest": newest, "all": everything}),
+            text=True,
+            capture_output=True,
+            timeout=25,
+        )
+        assert result.returncode == 0 and not result.stderr, result.stdout + result.stderr
+        return json.loads(result.stdout)
+
+    def release(tag, *files, draft=False, prerelease=False):
+        return {
+            "tag_name": tag,
+            "draft": draft,
+            "prerelease": prerelease,
+            "published_at": "2027-01-10T00:00:00Z",
+            "assets": [{"name": name} for name in files],
+        }
+
+    wrennie = release("v0.1.0", "install.sh", "install.sh.sig", "wrennie-0.1.0.tar.gz", "wrennie-0.1.0.tar.gz.sig")
+    everything = [
+        wrennie,
+        release("v2.8.4"),
+        release("v2.10.0", "notes.txt"),
+        release("v2.9.0"),
+        release("v3.0.0", draft=True),
+        release("v2.11.0", prerelease=True),
+        release("v0.2.0", "wrennie-0.2.0.tar.gz"),
+        release("nightly"),
+    ]
+    found = latest(wrennie, everything)
+    assert found["release"]["version"] == "v2.10.0" and found["release"]["url"].endswith("/releases/tag/v2.10.0")
+    assert found["asked"] == ["/releases/latest", "/releases?per_page=30", "/git/ref/tags/v2.10.0"]
+    # Its own "latest" is taken as before, with nothing more asked of GitHub.
+    own = latest(release("v2.8.4"), everything)
+    assert own["release"]["version"] == "v2.8.4" and own["asked"] == ["/releases/latest", "/git/ref/tags/v2.8.4"]
+    # Nothing of its own out there: no update, and Wrennie's release is never offered as one.
+    assert latest(wrennie, [wrennie, release("v3.0.0", draft=True)]) == {
+        "error": "No stable release",
+        "asked": ["/releases/latest", "/releases?per_page=30"],
+    }
 
 
 def test_the_release_check_follows_a_renamed_repository():

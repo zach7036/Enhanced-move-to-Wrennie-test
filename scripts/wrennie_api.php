@@ -78,10 +78,19 @@ if ($action === 'start' && $method === 'POST') {
   $command = 'sudo -n systemd-run --unit=' . escapeshellarg(WRENNIE_MOVE_UNIT) . ' --collect --quiet'
     . ' --description=' . escapeshellarg('Move this station to Wrennie')
     . ' /bin/bash ' . escapeshellarg($mover) . ' move' . ($share ? ' --share-disk' : '');
+  $since = time();
   $lines = [];
   $code = 1;
   exec($command . ' 2>&1', $lines, $code);
   if ($code !== 0) wrennie_json(['started' => false, 'why' => 'The move could not be started. Nothing was changed.'], 500);
+  // The page asks how it is going next, and that answer has to be this move's, never an earlier
+  // one's (a move tried again after it stopped): wait, a few seconds at most, for its first word.
+  for ($i = 0; $i < 40; $i++) {
+    clearstatcache();
+    $status = wrennie_status();
+    if ($status !== null && (int)($status['started'] ?? 0) >= $since) break;
+    usleep(100000);
+  }
   wrennie_json(['started' => true]);
 }
 
