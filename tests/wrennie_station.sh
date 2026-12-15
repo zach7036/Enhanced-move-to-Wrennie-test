@@ -189,6 +189,7 @@ has "its heading" "<h2>Move this station to Wrennie</h2>"
 has "still BirdNET" "Still BirdNET, in its newer version."
 has "what stays" "Enhanced is stopped, never removed."
 has "the button, which waits" 'id="wrennieStart" class="wrennie-button" disabled'
+has "the way back is in the page, hidden until Wrennie is found installed" 'id="wrennieBack" class="wrennie-card wrennie-decide" hidden'
 has "its script, with a version" "static/wrennie.js?v=1"
 has "its styles, with a version" "static/css/wrennie.css?v=1"
 hasnt "no notice on its own page" 'id="wrennieNotice"'
@@ -197,7 +198,6 @@ has "the page itself" 'id="wrenniePage"'
 ask "its script is served" 200 "/static/wrennie.js"
 has "and is the script" "wrennie-notice-until"
 ask "its styles are served" 200 "/static/css/wrennie.css"
-has "the way back is in the page, hidden until Wrennie is found installed" 'id="wrennieBack" class="wrennie-card wrennie-decide" hidden'
 ask "the front page carries the invitation to move, where Wrennie isn't installed" 200 "/" "${AUTH[@]}"
 clean "PHP finds nothing wrong in it"
 has "the invitation" "<strong>Wrennie is here.</strong>"

@@ -226,7 +226,7 @@ if [[ $1 == switch ]]; then
   # after taking over, BirdNET-Pi Enhanced runs it again.
   for _ in $(seq 60); do
     if curl --disable -fs -m 2 "http://127.0.0.1:${THEIR_PORT:-8390}/api/v2/health" >/dev/null 2>&1; then
-      status done ready ""
+      status "done" ready ""
       exit 0
     fi
     sleep 1
