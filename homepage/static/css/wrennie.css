@@ -121,6 +121,8 @@
 .wrennie-progress h3:focus { outline: none; }
 .wrennie-steps { list-style: none; margin: 14px 0 4px; padding: 0; display: grid; gap: 10px; }
 .wrennie-steps li { display: flex; align-items: center; gap: 12px; font-size: 0.98rem; color: var(--text-secondary, #64748b); }
+/* (Switching back to a Wrennie that is installed has one step: the others are put away.) */
+.wrennie-steps li[hidden] { display: none; }
 .wrennie-dot { flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border, #e2e8f0); box-sizing: border-box; }
 .wrennie-steps li.wrennie-done { color: var(--text-primary, #334155); }
 .wrennie-steps li.wrennie-done .wrennie-dot {
