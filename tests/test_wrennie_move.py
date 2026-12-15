@@ -19,6 +19,7 @@ PAGE = (ROOT / "scripts" / "wrennie.php").read_text(encoding="utf-8")
 SCRIPT = (ROOT / "homepage" / "static" / "wrennie.js").read_text(encoding="utf-8")
 VIEWS = (ROOT / "homepage" / "views.php").read_text(encoding="utf-8")
 COMMON = (ROOT / "scripts" / "common.php").read_text(encoding="utf-8")
+HERE = (ROOT / "scripts" / "wrennie_here.php").read_text(encoding="utf-8")
 RELEASES = (ROOT / "scripts" / "release_updates.php").read_text(encoding="utf-8")
 
 
@@ -61,7 +62,7 @@ def test_only_the_owner_may_ask_and_only_from_the_stations_own_pages():
     header = API.index("HTTP_X_REQUESTED_WITH")
     assert guard < header < API.index("exec(", header)
     assert API.count("exec(") == 3 and "shell_exec" not in API and "WWW-Authenticate" not in API
-    assert "$action === 'start' && $method === 'POST'" in API
+    assert "if (($action === 'start' || $action === 'switch') && $method === 'POST') {" in API
     assert re.search(r"if\(\$_GET\['view'\] == \"Wrennie\"\)\{\s*ensure_authenticated\(\);", VIEWS)
     assert "'Wrennie'" in COMMON[COMMON.index("function is_protected_view") : COMMON.index("function ensure_authenticated")]
 
@@ -87,6 +88,41 @@ def test_the_notice_can_be_put_away_and_is_never_on_the_page_itself():
     assert "SILENCE_UPDATE_INDICATOR" in notice and "['Wrennie', 'Kiosk']" in notice
     assert 'href="?view=Wrennie"' in notice and 'id="wrennieNoticeLater"' in notice
     assert "wrennie-notice-until" in notice and "putNoticeAway(30)" in SCRIPT
+
+
+def test_where_wrennie_is_installed_already_the_way_back_is_offered():
+    # Whether it is installed is read from the service file its installer wrote, root's own, and
+    # nothing is run to find out (the notice asks on every page).
+    assert "is_link($unit) || @fileowner($unit) !== 0" in HERE and "exec" not in HERE
+    assert "/etc/systemd/system/wrennie.service" in HERE
+    notice = VIEWS[VIEWS.index("/* Wrennie, the next version") : VIEWS.index("function update_species_list")]
+    assert "$wrennie_here = wrennie_here();" in notice
+    assert "<strong>Wrennie is on this Pi.</strong>" in notice and "Switch back to Wrennie</a>" in notice
+    assert "wrennie-back-until" in notice and "notice.dataset.key" in SCRIPT  # put away apart from the invitation
+    assert '($wrennie_here === null ? "Move to Wrennie" : "Switch back to Wrennie")' in VIEWS
+    # The page says what switching does before the button, and offers Wrennie's own address too.
+    for said in (
+        "Wrennie is already on this Pi",
+        "It is never removed.",
+        "If it hears nothing, Enhanced is started again as it was.",
+        "Nothing changes until you press the button.",
+        "Open Wrennie without switching",
+    ):
+        assert said in PAGE, said
+    assert "data-here-port=" in PAGE and "Number(page.dataset.herePort)" in SCRIPT
+    # Only where Wrennie is installed, and only its owner (the same guard as the move).
+    switch = API[API.index("if ($action === 'switch') {") : API.index("// Its own unit")]
+    assert "if (wrennie_here() === null) wrennie_json(['started' => false" in switch and "409" in switch
+    # Behind the button: Wrennie's own program takes over, found where root's service file says it
+    # is. Nothing is downloaded, and this script still stops and starts nothing itself.
+    section = MOVER[MOVER.index("if [[ $1 == switch ]]; then") : MOVER.index("# -- move ---")]
+    assert "obtain" not in section and "fetch " not in section and "INSTALLER" not in section
+    assert '"$(stat -c %u "$UNITS/wrennie-switch.service")" == 0' in section and "! -L $UNITS/wrennie-switch.service" in section
+    assert "[[ $THEIR_PYTHON != /*/current/venv/bin/python || ! -x $THEIR_PYTHON" in section
+    assert '"$THEIR_PYTHON" -m wrennie.switch over --pick --data "$THEIR_DATA" --user "$THEIR_USER"' in section
+    # A Wrennie that took over and then doesn't answer gives the station back.
+    assert section.index("wrennie.switch over") < section.index("/api/v2/health") < section.index("wrennie.switch back")
+    assert "flock -n 9" in section
 
 
 def test_wrennies_own_newest_release_is_picked_out(tmp_path):

@@ -4,8 +4,12 @@
 // The words are here; what the station answers comes from scripts/wrennie_api.php, and the page's
 // behaviour is homepage/static/wrennie.js (loaded, with its styles, by views.php for every page).
 $wrennie_host = preg_replace('/[^A-Za-z0-9.\-]/', '', (string)gethostname());
+// Wrennie installed on this Pi already (its owner went back to Enhanced): the page is the way back
+// to it, with nothing to download and nothing to bring over.
+require_once __DIR__ . '/wrennie_here.php';
+$wrennie_back = wrennie_here();
 ?>
-<div class="wrennie-page" id="wrenniePage" data-api="scripts/wrennie_api.php" data-host="<?php echo h($wrennie_host); ?>">
+<div class="wrennie-page" id="wrenniePage" data-api="scripts/wrennie_api.php" data-host="<?php echo h($wrennie_host); ?>" data-here-port="<?php echo $wrennie_back === null ? '' : (int)$wrennie_back['port']; ?>">
   <header class="wrennie-head">
     <span class="wrennie-mark" aria-hidden="true">
       <svg viewBox="210 240 875 800" focusable="false">
@@ -19,6 +23,22 @@ $wrennie_host = preg_replace('/[^A-Za-z0-9.\-]/', '', (string)gethostname());
       <p class="wrennie-lede">Wrennie is the new app from the maker of BirdNET-Pi Enhanced. It takes over this station, on this Pi, with everything you have collected so far.</p>
     </div>
   </header>
+
+  <section id="wrennieBack" class="wrennie-card wrennie-decide" hidden>
+    <h3>Wrennie is already on this Pi</h3>
+    <p>BirdNET-Pi Enhanced is running the station just now. Wrennie is installed beside it, with its history as you left it. Switching back takes a few minutes, and nothing is downloaded.</p>
+    <ol class="wrennie-list">
+      <li>Enhanced finishes what it had recorded, and is stopped. It is never removed.</li>
+      <li>Wrennie tries the microphone. If it hears nothing, Enhanced is started again as it was.</li>
+      <li>Wrennie takes over the microphone and this address, and this page opens it by itself.</li>
+    </ol>
+    <div id="wrennieBackSaid" class="wrennie-verdict" role="alert" hidden></div>
+    <div class="wrennie-actions">
+      <button type="button" id="wrennieSwitch" class="wrennie-button">Switch back to Wrennie</button>
+      <a id="wrennieOpen" class="wrennie-button wrennie-quiet" href="#">Open Wrennie without switching</a>
+      <p class="wrennie-small">Nothing changes until you press the button. Going back to Enhanced again is in Wrennie&rsquo;s Settings, under Advanced.</p>
+    </div>
+  </section>
 
   <div id="wrennieIntro">
     <div class="wrennie-grid">

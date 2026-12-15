@@ -455,17 +455,29 @@ function copyOutput(elem) {
 <div class="views">
 <?php
 /* Wrennie, the next version of BirdNET-Pi Enhanced: a notice on every page until its owner puts it
-   away ("Not now", for a month, in that browser) or has silenced update notices in Settings. */
+   away ("Not now", for a month, in that browser) or has silenced update notices in Settings. On a
+   Pi where Wrennie is installed already (its owner went back to Enhanced), the notice is the way
+   back to it. */
+require_once 'scripts/wrennie_here.php';
+$wrennie_here = wrennie_here();
 if (($config['SILENCE_UPDATE_INDICATOR'] ?? '') != 1 && !in_array($current_view, ['Wrennie', 'Kiosk'], true) && !isset($_GET['submit'])) { ?>
-<aside id="wrennieNotice" class="wrennie-notice" aria-label="Wrennie, the next version of BirdNET-Pi Enhanced">
+<aside id="wrennieNotice" class="wrennie-notice" data-key="<?php echo $wrennie_here === null ? 'wrennie-notice-until' : 'wrennie-back-until'; ?>" aria-label="Wrennie, the next version of BirdNET-Pi Enhanced">
   <span class="wrennie-mark" aria-hidden="true"><svg viewBox="210 240 875 800" focusable="false"><path fill-rule="evenodd" d="M228 818 L669 329 C714 279 766 255 821 255 C893 255 956 302 974 373 L1069 402 L974 457 L974 583 C974 709 894 818 785 818 L785 615 L590 818 Z M900 391 A33.5 33.5 0 1 0 833 391 A33.5 33.5 0 1 0 900 391 Z"/><path d="M590 818 H785 L610 1024 H414 Z"/></svg></span>
+<?php if ($wrennie_here === null) { ?>
   <p><strong>Wrennie is here.</strong> The next version of BirdNET-Pi Enhanced is ready for this station. Your history comes with you, and you can go back.</p>
   <div class="wrennie-notice-actions">
     <a class="wrennie-button" href="?view=Wrennie">See what&rsquo;s new</a>
     <button type="button" class="wrennie-quiet" id="wrennieNoticeLater">Not now</button>
   </div>
+<?php } else { ?>
+  <p><strong>Wrennie is on this Pi.</strong> BirdNET-Pi Enhanced is running the station just now. You can switch back to Wrennie whenever you like.</p>
+  <div class="wrennie-notice-actions">
+    <a class="wrennie-button" href="?view=Wrennie">Switch back to Wrennie</a>
+    <button type="button" class="wrennie-quiet" id="wrennieNoticeLater">Not now</button>
+  </div>
+<?php } ?>
 </aside>
-<script>(function(){try{if(Number(localStorage.getItem('wrennie-notice-until')||0)>Date.now())document.getElementById('wrennieNotice').hidden=true;}catch(e){}})();</script>
+<script>(function(){try{var n=document.getElementById('wrennieNotice');if(Number(localStorage.getItem(n.dataset.key)||0)>Date.now())n.hidden=true;}catch(e){}})();</script>
 <?php } ?>
 <?php
 function update_species_list($filename, $species, $add) {
@@ -563,7 +575,7 @@ if(isset($_GET['view'])){
                 <button type=\"submit\" name=\"view\" value=\"System Controls\" form=\"views\">System Controls".$updatediv."</button>
                 <button type=\"submit\" name=\"view\" value=\"Services\" form=\"views\">Services</button>
                 <button type=\"submit\" name=\"view\" value=\"View Log\" form=\"views\">Log</button>
-                <button type=\"submit\" name=\"view\" value=\"Wrennie\" form=\"views\">Move to Wrennie</button>
+                <button type=\"submit\" name=\"view\" value=\"Wrennie\" form=\"views\">".($wrennie_here === null ? "Move to Wrennie" : "Switch back to Wrennie")."</button>
               </div>
               <div class=\"tools-group\">
                 <h3>📂 Data & Files</h3>

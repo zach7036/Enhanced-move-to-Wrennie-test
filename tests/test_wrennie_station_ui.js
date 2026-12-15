@@ -8,6 +8,8 @@
 // Without a stand-in station to open, every test here is skipped.
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
+const http = require('node:http');
+const path = require('node:path');
 const test = require('node:test');
 
 const base = process.env.WRENNIE_STATION || '';
@@ -57,6 +59,25 @@ async function station(t, {signedIn = true} = {}) {
     assert.deepEqual(errors, [], 'no errors in the browser');
   });
   return page;
+}
+
+// A Pi where Wrennie is installed already, as its installer leaves it: its service files (root's
+// own, never started here) and a stand-in for its own program (tests/wrennie_stand_in_switch.sh).
+const HERE = '/opt/wrennie-stand-in';
+const UNITS = ['/etc/systemd/system/wrennie.service', '/etc/systemd/system/wrennie-switch.service'];
+function wrennieInstalled(ends) {
+  const put = (file, text) => execFileSync('sudo', ['tee', file], {input: text, stdio: ['pipe', 'ignore', 'inherit']});
+  execFileSync('sudo', ['install', '-D', '-m', '0755', path.join(__dirname, 'wrennie_stand_in_switch.sh'), HERE + '/current/venv/bin/python']);
+  put(UNITS[0], '[Service]\nExecStart=' + HERE + '/current/venv/bin/wrennie up --data /var/lib/wrennie-stand-in --web ' + HERE + '/current/web --host 0.0.0.0 --port 8391\n');
+  put(UNITS[1], '[Service]\nExecStart=' + HERE + '/current/venv/bin/python -m wrennie.switch handle --request /var/lib/wrennie-stand-in/switch-request --data /var/lib/wrennie-stand-in --user birdnet --service wrennie\n');
+  put(HERE + '/ends', ends + '\n');
+  execFileSync('sudo', ['rm', '-f', HERE + '/called']);
+}
+function wrennieRemoved() {
+  execFileSync('sudo', ['rm', '-rf', HERE, ...UNITS]);
+}
+function wrennieCalled() {
+  try { return execFileSync('sudo', ['cat', HERE + '/called'], {encoding: 'utf8'}); } catch (e) { return ''; }
 }
 
 // Presses the button and says yes in Enhanced's own confirmation box.
@@ -199,6 +220,62 @@ test('a Pi that can never run Wrennie is told so plainly: nothing to press, and 
   await page.goto(base + '/');
   await page.locator('.views').first().waitFor();
   assert.equal(await page.locator('#wrennieNotice').isVisible(), false);
+});
+
+test('where Wrennie is installed already, the notice and the page are the way back to it', {skip}, async t => {
+  wrennieInstalled('refused');
+  t.after(() => { idle(); wrennieRemoved(); });
+  const page = await station(t);
+  await page.goto(base + '/');
+  const notice = page.locator('#wrennieNotice');
+  await notice.waitFor();
+  assert.match(await notice.textContent(), /Wrennie is on this Pi\. BirdNET-Pi Enhanced is running the station just now\./);
+  await notice.getByRole('link', {name: 'Switch back to Wrennie'}).click();
+  await page.waitForURL(/[?&]view=Wrennie/);
+
+  // The page offers the switch, not a move: nothing is looked at and nothing would be downloaded.
+  const back = page.locator('#wrennieBack');
+  await back.waitFor();
+  assert.equal((await page.locator('.wrennie-head h2').textContent()).trim(), 'Switch back to Wrennie');
+  assert.equal(await page.locator('#wrennieIntro').isVisible(), false);
+  assert.match(await back.textContent(), /Wrennie is already on this Pi/);
+  assert.match(await back.textContent(), /If it hears nothing, Enhanced is started again as it was\./);
+  assert.equal(await page.locator('#wrennieOpen').getAttribute('href'), 'http://127.0.0.1:8391/');
+  assert.equal(wrennieCalled(), '', 'nothing is asked of Wrennie by opening the page');
+
+  // Wrennie can't take over (no sound from the microphone): said plainly, and Enhanced carries on.
+  const sayYes = async () => {
+    await page.locator('#wrennieSwitch').click();
+    const yes = page.locator('dialog.ui-confirm-dialog button[value="confirm"]');
+    await yes.waitFor();
+    assert.equal((await yes.textContent()).trim(), 'Switch to Wrennie');
+    await yes.click();
+  };
+  await sayYes();
+  const result = page.locator('#wrennieResult');
+  await result.waitFor({timeout: 60000});
+  assert.equal((await page.locator('#wrennieProgressTitle').textContent()).trim(), 'The switch didn’t go through');
+  const said = await result.textContent();
+  assert.match(said, /BirdNET-Pi Enhanced runs this station, as before/);
+  assert.match(said, /The microphone gave no sound, so BirdNET-Pi Enhanced was started again as it was\./);
+  assert.deepEqual(await page.locator('#wrennieSteps li:visible').evaluateAll(items => items.map(item => item.dataset.step)), ['takeover']);
+  idle();
+  assert.match(wrennieCalled(), /^uid=0\nasked=over --pick --data \/var\/lib\/wrennie-stand-in --user birdnet\n$/);
+
+  // With a Wrennie that takes over and answers, the page opens it by itself.
+  wrennieInstalled('ok');
+  const wrennie = http.createServer((request, response) => {
+    response.writeHead(request.url === '/api/v2/health' ? 200 : 404, {'Content-Type': 'application/json'});
+    response.end('{"status": "ok"}');
+  });
+  await new Promise(resolve => wrennie.listen(8391, '127.0.0.1', resolve));
+  t.after(() => wrennie.close());
+  await page.locator('#wrennieAfter a').click();
+  await back.waitFor();
+  await sayYes();
+  await page.waitForURL(base + '/', {timeout: 60000});
+  idle();
+  assert.match(wrennieCalled(), /^uid=0\nasked=over --pick --data \/var\/lib\/wrennie-stand-in --user birdnet\n$/);
 });
 
 test('without the owner\'s sign-in the page isn\'t shown', {skip}, async t => {

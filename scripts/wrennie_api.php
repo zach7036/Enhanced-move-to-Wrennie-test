@@ -3,6 +3,7 @@
 //
 //   GET  ?action=check      Can this computer run Wrennie, and what would moving do? Changes nothing.
 //   POST ?action=start      Start the move. share=1 says the oldest recordings may be deleted to make room.
+//   POST ?action=switch     Wrennie is installed here already: let it take over again. Nothing is downloaded.
 //   GET  ?action=progress   How far the move has got.
 //
 // Only the station's owner may ask (the same sign-in as Settings), and only from the station's own
@@ -10,6 +11,7 @@
 define('__ROOT__', dirname(dirname(__FILE__)));
 session_start();
 require_once(__ROOT__ . '/scripts/common.php');
+require_once(__ROOT__ . '/scripts/wrennie_here.php');
 
 const WRENNIE_MOVE_STATE = '/run/wrennie-move';
 const WRENNIE_MOVE_UNIT = 'wrennie-move';
@@ -71,13 +73,19 @@ if ($action === 'check' && $method === 'GET') {
   wrennie_json($answer);
 }
 
-if ($action === 'start' && $method === 'POST') {
+if (($action === 'start' || $action === 'switch') && $method === 'POST') {
   if (wrennie_unit_active()) wrennie_json(['started' => true, 'already' => true]);
-  $share = ($_POST['share'] ?? '') === '1';
+  if ($action === 'switch') {
+    // Only where Wrennie is installed already; what it does is Wrennie's own program's to decide.
+    if (wrennie_here() === null) wrennie_json(['started' => false, 'why' => 'Wrennie isn\'t installed on this Pi.'], 409);
+    $asked = ' switch';
+  } else {
+    $asked = ' move' . (($_POST['share'] ?? '') === '1' ? ' --share-disk' : '');
+  }
   // Its own unit, so it carries on when the web server it was started from is stopped by the move.
   $command = 'sudo -n systemd-run --unit=' . escapeshellarg(WRENNIE_MOVE_UNIT) . ' --collect --quiet'
     . ' --description=' . escapeshellarg('Move this station to Wrennie')
-    . ' /bin/bash ' . escapeshellarg($mover) . ' move' . ($share ? ' --share-disk' : '');
+    . ' /bin/bash ' . escapeshellarg($mover) . $asked;
   $since = time();
   $lines = [];
   $code = 1;

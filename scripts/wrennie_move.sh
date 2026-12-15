@@ -12,6 +12,10 @@
 #                                         If Wrennie can't take over, its installer starts BirdNET-Pi
 #                                         Enhanced again as it was. How far it has got is kept in
 #                                         status.json, which the installer itself keeps up to date.
+#   wrennie_move.sh switch                For a Pi where Wrennie is installed already and BirdNET-Pi
+#                                         Enhanced has the station back: Wrennie takes over again.
+#                                         Wrennie's own program does it (the one its Settings use);
+#                                         nothing is downloaded.
 #
 # Wrennie's own installer is the one judge of what this computer can run and of what moving does:
 # this script only brings it here, checks it is Wrennie's, runs it and passes on what it says.
@@ -30,7 +34,7 @@ WEB_GROUP=caddy                                        # the web pages' user rea
 WRENNIE_FILES=""
 WHY="" CODE="" INSTALLER="" BUNDLE=""
 
-[[ ${1:-} == check || ${1:-} == move ]] || { sed -n '2,21p' "${BASH_SOURCE[0]}"; exit 2; }
+[[ ${1:-} == check || ${1:-} == move || ${1:-} == switch ]] || { sed -n '2,25p' "${BASH_SOURCE[0]}"; exit 2; }
 [[ $EUID -eq 0 ]] || { echo "run it as root" >&2; exit 2; }
 if [[ -f $CONF && ! -L $CONF && "$(stat -c %u "$CONF")" == 0 ]]; then
   WRENNIE_FILES="$(sed -n 's/^WRENNIE_FILES=//p' "$CONF" | tail -n1 | tr -d "\"'")"
@@ -185,6 +189,51 @@ if [[ $1 == check ]]; then
     cannot installer "Wrennie's installer couldn't look at this computer. Nothing was changed."
   fi
   exit 0
+fi
+
+# -- switch ------------------------------------------------------------------------------------------
+# Wrennie is here already. Where its program is, where the station's data is and who it runs as are
+# read from the service file its installer wrote (root's own), and Wrennie's own program takes over:
+# it stops BirdNET-Pi Enhanced, tries the microphone, and starts Enhanced again as it was if it can't.
+
+if [[ $1 == switch ]]; then
+  exec 9> "$STATE/lock"
+  flock -n 9 || { echo "a move is already under way" >&2; exit 2; }
+  STARTED="$(date +%s)"
+  : > "$LOG"; keep_log
+  status running takeover ""
+  UNITS=/etc/systemd/system
+  LINE="" THEIR_PORT=""
+  if [[ -f $UNITS/wrennie-switch.service && ! -L $UNITS/wrennie-switch.service \
+    && "$(stat -c %u "$UNITS/wrennie-switch.service")" == 0 ]]; then
+    LINE="$(sed -n 's/^ExecStart=//p' "$UNITS/wrennie-switch.service" | head -n1)"
+    THEIR_PORT="$(sed -n 's/^ExecStart=.* --port \([0-9][0-9]*\).*/\1/p' "$UNITS/wrennie.service" 2>/dev/null | head -n1)"
+  fi
+  THEIR_PYTHON="${LINE%% *}"
+  THEIR_DATA="$(sed -n 's/.* --data \([^ ]*\).*/\1/p' <<< "$LINE")"
+  THEIR_USER="$(sed -n 's/.* --user \([^ ]*\).*/\1/p' <<< "$LINE")"
+  if [[ $THEIR_PYTHON != /*/current/venv/bin/python || ! -x $THEIR_PYTHON || -z $THEIR_DATA || -z $THEIR_USER ]]; then
+    status failed takeover "Wrennie wasn't found on this Pi, so there is nothing to switch to. BirdNET-Pi Enhanced carries on as it is."
+    exit 1
+  fi
+  if ! "$THEIR_PYTHON" -m wrennie.switch over --pick --data "$THEIR_DATA" --user "$THEIR_USER" >> "$LOG" 2>&1 < /dev/null; then
+    # (Wrennie has put BirdNET-Pi Enhanced back as it was before saying so.)
+    WHY="$(grep -v '^[[:space:]]*$' "$LOG" | tail -n1)"
+    status failed takeover "Wrennie couldn't take over. ${WHY:+It said: $WHY }BirdNET-Pi Enhanced runs the station, as before."
+    exit 1
+  fi
+  # A station nobody can open is worse than one that hasn't switched: when Wrennie doesn't answer
+  # after taking over, BirdNET-Pi Enhanced runs it again.
+  for _ in $(seq 60); do
+    if curl --disable -fs -m 2 "http://127.0.0.1:${THEIR_PORT:-8390}/api/v2/health" >/dev/null 2>&1; then
+      status done ready ""
+      exit 0
+    fi
+    sleep 1
+  done
+  "$THEIR_PYTHON" -m wrennie.switch back --data "$THEIR_DATA" --user "$THEIR_USER" >> "$LOG" 2>&1 < /dev/null || true
+  status failed takeover "Wrennie didn't answer after taking over, so BirdNET-Pi Enhanced was started again as it was."
+  exit 1
 fi
 
 # -- move --------------------------------------------------------------------------------------------

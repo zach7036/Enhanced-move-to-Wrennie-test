@@ -197,6 +197,14 @@ has "the page itself" 'id="wrenniePage"'
 ask "its script is served" 200 "/static/wrennie.js"
 has "and is the script" "wrennie-notice-until"
 ask "its styles are served" 200 "/static/css/wrennie.css"
+has "the way back is in the page, hidden until Wrennie is found installed" 'id="wrennieBack" class="wrennie-card wrennie-decide" hidden'
+ask "the front page carries the invitation to move, where Wrennie isn't installed" 200 "/" "${AUTH[@]}"
+clean "PHP finds nothing wrong in it"
+has "the invitation" "<strong>Wrennie is here.</strong>"
+hasnt "and not the way back" "Wrennie is on this Pi."
+ask "switching where Wrennie isn't installed is refused" 409 "$API?action=switch" "${AUTH[@]}" "${XHR[@]}" -X POST -d "go=1"
+is "and says why" 'd["started"] is False and "installed" in d["why"]'
+ask "nor without the owner's sign-in" 403 "$API?action=switch" "${XHR[@]}" -X POST -d "go=1"
 
 echo "== The notice =="
 ask "the front page" 200 "/"

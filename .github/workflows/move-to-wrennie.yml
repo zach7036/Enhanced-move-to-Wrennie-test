@@ -21,7 +21,7 @@ jobs:
 
       - name: Its PHP is read by the PHP versions stations run
         run: |
-          files="scripts/wrennie.php scripts/wrennie_api.php scripts/release_updates.php scripts/common.php homepage/views.php"
+          files="scripts/wrennie.php scripts/wrennie_api.php scripts/wrennie_here.php scripts/release_updates.php scripts/common.php homepage/views.php"
           for version in 8.2 8.4; do  # Raspberry Pi OS 12 and 13
             docker run --rm -v "$PWD":/app -w /app "php:$version-cli-alpine" \
               sh -c "php -v | head -n1; for f in $files; do php -l \$f || exit 1; done"
@@ -32,7 +32,7 @@ jobs:
       - name: Its scripts are sound
         run: |
           bash -n scripts/wrennie_move.sh
-          shellcheck -S warning scripts/wrennie_move.sh tests/wrennie_station.sh tests/wrennie_stand_in_installer.sh
+          shellcheck -S warning scripts/wrennie_move.sh tests/wrennie_station.sh tests/wrennie_stand_in_installer.sh tests/wrennie_stand_in_switch.sh
 
       - uses: actions/setup-python@v5
         with:

@@ -7,8 +7,10 @@
   const DAY = 86400000;
 
   function putNoticeAway(days) {
-    try { localStorage.setItem(NOTICE_KEY, String(Date.now() + days * DAY)); } catch (e) { /* private mode */ }
     const notice = document.getElementById('wrennieNotice');
+    // (The way back to a Wrennie that is installed is put away apart from the invitation to move.)
+    const key = (notice && notice.dataset.key) || NOTICE_KEY;
+    try { localStorage.setItem(key, String(Date.now() + days * DAY)); } catch (e) { /* private mode */ }
     if (notice) notice.hidden = true;
   }
 
@@ -40,6 +42,11 @@
   let startedAt = 0;
   let lostSince = 0;       // when the station's pages stopped answering (Enhanced stops as Wrennie takes over)
   let timer = null;
+  // Wrennie is installed on this Pi already (its owner went back to Enhanced): the page offers the
+  // way back to it. The port is the one its own pages answer on.
+  const herePort = Number(page.dataset.herePort) || 0;
+  const back = herePort > 0;
+  if (back) port = herePort;
 
   async function ask(action, method, body) {
     const response = await fetch(api + '?action=' + action, {
@@ -193,6 +200,8 @@
   }
 
   function wrennieAt(path) {
+    // (A Wrennie that is switched back to was set up long ago: it opens at its front page.)
+    if (back) return '/';
     return path + (code ? '#code=' + encodeURIComponent(code) : '');
   }
 
@@ -224,6 +233,20 @@
     if (status.step) lastStep = status.step;
     const note = el('wrennieProgressNote');
     const result = el('wrennieResult');
+    if (back && status.state === 'running') {
+      showSteps('takeover', 'running');
+      note.textContent = 'Enhanced is finishing what it had recorded. Then Wrennie takes over, and this page opens it by itself.' + minutes();
+      return true;
+    }
+    if (back && status.state !== 'done') {
+      showSteps('takeover', 'failed');
+      el('wrennieProgressTitle').textContent = 'The switch didn’t go through';
+      note.textContent = '';
+      say(result, 'no', 'BirdNET-Pi Enhanced runs this station, as before', [status.message || 'The switch stopped before it was done.']);
+      after('Back to the start', '?view=Wrennie');
+      showLog(status.log);
+      return false;
+    }
     if (status.state === 'running') {
       showSteps(lastStep, 'running');
       note.textContent = (lastStep === 'takeover'
@@ -268,7 +291,7 @@
     try {
       const status = await ask('progress');
       lostSince = 0;
-      if (status.state === 'none') { el('wrennieProgress').hidden = true; el('wrennieIntro').hidden = false; look(); return; }
+      if (status.state === 'none') { el('wrennieProgress').hidden = true; if (back) showBack(); else { el('wrennieIntro').hidden = false; look(); } return; }
       again = show(status);
     } catch (e) {
       // Enhanced's pages stop answering as Wrennie takes over: Wrennie then answers at this address.
@@ -317,12 +340,60 @@
     }
   }
 
+  // -- switching back to a Wrennie that is installed already ---------------------------------------
+
+  function showBack() {
+    el('wrennieIntro').hidden = true;
+    el('wrennieBack').hidden = false;
+    heading.textContent = 'Switch back to Wrennie';
+    page.querySelector('.wrennie-kicker').textContent = 'Wrennie is installed on this Pi';
+    lede.textContent = 'BirdNET-Pi Enhanced is running the station just now. Wrennie can take over again whenever you like, and you can come back here the same way.';
+    el('wrennieOpen').href = location.protocol + '//' + location.hostname + ':' + port + '/';
+  }
+
+  function showSwitching() {
+    el('wrennieBack').hidden = true;
+    showProgress();
+    el('wrennieProgressTitle').textContent = 'Switching back to Wrennie';
+    // (Nothing is downloaded or brought over: the one step is Wrennie taking over.)
+    el('wrennieSteps').querySelectorAll('li').forEach(function (item) { item.hidden = item.dataset.step !== 'takeover'; });
+    showSteps('takeover', 'running');
+  }
+
+  async function switchBack() {
+    const question = {title: 'Switch back to Wrennie', message: 'Enhanced is stopped (never removed), and Wrennie takes over the microphone and this address. You can go back from Wrennie’s Settings.', confirmText: 'Switch to Wrennie'};
+    let ok;
+    try {
+      ok = window.BirdNETUI && typeof BirdNETUI.confirmAction === 'function'
+        ? await BirdNETUI.confirmAction(Object.assign({danger: false}, question)) : window.confirm(question.message);
+    } catch (e) { ok = window.confirm(question.message); }
+    if (!ok) return;
+    const button = el('wrennieSwitch');
+    button.disabled = true;
+    try {
+      const answer = await ask('switch', 'POST', 'go=1');
+      if (!answer.started) throw new Error('not started');
+      startedAt = Math.floor(Date.now() / 1000);
+      showSwitching();
+      el('wrennieProgressTitle').focus();
+      timer = setTimeout(poll, 1500);
+    } catch (e) {
+      say(el('wrennieBackSaid'), 'no', 'The switch couldn’t be started', ['Nothing was changed. BirdNET-Pi Enhanced carries on as it is.']);
+      button.disabled = false;
+    }
+  }
+
   shareOk.addEventListener('change', ready);
   startButton.addEventListener('click', start);
   retryButton.addEventListener('click', look);
+  el('wrennieSwitch').addEventListener('click', switchBack);
 
   // A move already under way (the page was opened again): straight to how it is going.
   ask('progress').then(function (status) {
-    if (status.state === 'running') { showProgress(); show(status); timer = setTimeout(poll, 2000); } else look();
-  }).catch(look);
+    if (status.state === 'running') {
+      if (back) showSwitching(); else showProgress();
+      show(status);
+      timer = setTimeout(poll, 2000);
+    } else if (back) showBack(); else look();
+  }).catch(function () { if (back) showBack(); else look(); });
 })();
