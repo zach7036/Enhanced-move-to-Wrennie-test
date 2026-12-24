@@ -23,6 +23,15 @@ birds by sound in real time and turns every detection into something you can act
 
 </div>
 
+> [!NOTE]
+> **Wrennie is here: the next version of BirdNET-Pi Enhanced.** It names birds with BirdNET's newest
+> model, and works better on a phone. It needs a Raspberry Pi 4, 400 or 5 with 2 GB of memory or more.
+> [See what's new](https://zach7036.github.io/wrennie/) · [How moving works](https://zach7036.github.io/wrennie/moving.html)
+>
+> **Staying here is fine, too.** Enhanced still gets fixes and a small update every couple of months,
+> and it runs on a Pi 3B+ and a Zero 2 W.
+> [Staying on Enhanced](https://zach7036.github.io/BirdNET-Pi-Enhanced-Version/staying.html)
+
 ---
 
 ## More Than Bird Identification
@@ -190,6 +199,9 @@ notifications for, and pin a favorite recording as the species' best. Each speci
 confidence clips are protected from automatic disk cleanup (how many is a setting, default 2),
 a new higher-scoring clip takes over that protection automatically, and pinned clips are always
 kept.
+
+If one bird keeps being a mistake at your station, raise the score for that bird alone: **Score it
+needs**, on its page. The other birds stay as they are.
 
 ![The species gallery with high-resolution photographs, detection counts, and links to detail pages](docs/species_gallery_v2.png)
 
@@ -484,7 +496,7 @@ power and storage planning, watchdog limits, RTC options, privacy, and model lim
 
 BirdNET-Pi records audio around your home, so review its privacy controls for your installation:
 
-- **Human-voice filtering** — checks at least the top 10 predictions even at the default threshold `0`; raising the Advanced Settings threshold checks more predictions, and a detection near predicted speech is discarded rather than saved
+- **Human-voice filtering** — checks at least the top 10 predictions even at the default threshold `0`; raising the Advanced Settings threshold checks more predictions, and a detection near predicted speech is discarded rather than saved. Recordings sent to BirdWeather are silent in the moments a voice was heard
 - **Only short clips are normally kept** — during normal detection processing, full analysis segments are deleted after successful reporting; extracted clips remain
 - **Uploads are opt-in** — BirdWeather, Apprise, and heartbeat integrations require configuration; weather (while syncing is enabled) and the default Wikipedia image provider do make outbound requests
 

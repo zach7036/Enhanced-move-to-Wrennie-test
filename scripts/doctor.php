@@ -68,7 +68,7 @@ if (isset($_GET['support_bundle']) && $_GET['support_bundle'] == 'true') {
 
   <div class="ui-card doctor-fixes">
     <h3>Quick fixes</h3>
-    <p class="doctor-intro">These run the same maintenance commands as Tools &gt; Services and require sign-in.</p>
+    <p class="doctor-intro">These run the same maintenance commands as Settings &gt; Services and require sign-in.</p>
     <div class="doctor-fix-buttons">
       <form action="views.php" method="POST">
         <input type="hidden" name="key" value="<?php echo own_page_key(); ?>">
