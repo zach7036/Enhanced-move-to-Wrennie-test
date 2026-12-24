@@ -198,17 +198,20 @@ def sendAppriseNotifications(sci_name, com_name, confidence, confidencepct, path
         notify(render_template(body, reason), render_template(title, reason), image_url)
         species_last_notified[com_name] = int(time.time())
 
+    # What was heard in this recording is saved already, and a bird may be in it more than once: it is
+    # the first time when nothing but these has been counted.
+    just_these = max(1, times_in_file)
+
     # A per-species notify mode replaces the station-wide rules entirely
     if notify_mode != 'default':
         if notify_mode == 'every_visit':
             if is_new_visit:
                 send("new visit")
         elif notify_mode == 'first_daily':
-            if get_todays_count_for(sci_name) <= 1:
+            if get_todays_count_for(sci_name) <= just_these:
                 send("first time today")
         elif notify_mode == 'first_lifetime':
-            # (The detections of this recording are counted already, and it may hold more than one.)
-            if get_lifetime_count_for(sci_name) <= max(1, times_in_file):
+            if get_lifetime_count_for(sci_name) <= just_these:
                 send("first ever at this station")
         elif notify_mode == 'rare_only':
             if is_new_visit:
@@ -228,10 +231,9 @@ def sendAppriseNotifications(sci_name, com_name, confidence, confidencepct, path
         elif is_new_visit:
             send("new visit")
 
-    APPRISE_NOTIFICATION_NEW_SPECIES_DAILY_COUNT_LIMIT = 1  # Notifies the first N per day.
     if settings_dict.get('APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY') == "1":
         numberDetections = get_todays_count_for(sci_name)
-        if 0 < numberDetections <= APPRISE_NOTIFICATION_NEW_SPECIES_DAILY_COUNT_LIMIT:
+        if 0 < numberDetections <= just_these:
             send("first time today")
 
     if settings_dict.get('APPRISE_NOTIFY_NEW_SPECIES') == "1":
