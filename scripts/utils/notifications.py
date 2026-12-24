@@ -5,7 +5,9 @@ import socket
 import requests
 import html
 import time
+from datetime import datetime
 
+from .classes import birdnet_week
 from .db import get_todays_count_for, get_this_weeks_count_for, get_lifetime_count_for, get_species_prefs
 from .helpers import get_settings
 
@@ -84,8 +86,16 @@ def in_quiet_hours(settings_dict, hour=None):
     return hour >= start or hour < end
 
 
+def week_to_ask(date, week):
+    """The week the expected birds are kept by (48 to a year) for a detection's date."""
+    try:
+        return birdnet_week(datetime.strptime(str(date), "%Y-%m-%d"))
+    except ValueError:
+        return week
+
+
 def is_region_rare(sci_name, week):
-    """Two ways to be region-rare, judged against the species' own profile
+    """`week` is BirdNET's, of 48 (birdnet_week). Two ways to be region-rare, judged against the species' own profile
     (mirrors is_region_rare() in scripts/common.php):
     - vagrant: the location model expects (almost) none here in ANY week, or
     - out of season: expected almost none now AND well below the species'
@@ -118,7 +128,8 @@ def rarity_reason(sci_name, week):
     return None
 
 
-def sendAppriseNotifications(sci_name, com_name, confidence, confidencepct, path, date, time_of_day, week, latitude, longitude, cutoff, sens, overlap):
+def sendAppriseNotifications(sci_name, com_name, confidence, confidencepct, path, date, time_of_day, week, latitude, longitude, cutoff, sens, overlap,
+                             times_in_file=1):
     def render_template(template, reason=""):
         ret = template.replace("$sciname", sci_name) \
             .replace("$comname", com_name) \
@@ -196,11 +207,12 @@ def sendAppriseNotifications(sci_name, com_name, confidence, confidencepct, path
             if get_todays_count_for(sci_name) <= 1:
                 send("first time today")
         elif notify_mode == 'first_lifetime':
-            if get_lifetime_count_for(sci_name) <= 1:
+            # (The detections of this recording are counted already, and it may hold more than one.)
+            if get_lifetime_count_for(sci_name) <= max(1, times_in_file):
                 send("first ever at this station")
         elif notify_mode == 'rare_only':
             if is_new_visit:
-                reason = rarity_reason(sci_name, week)
+                reason = rarity_reason(sci_name, week_to_ask(date, week))
                 if reason:
                     send(reason)
         return
@@ -230,7 +242,7 @@ def sendAppriseNotifications(sci_name, com_name, confidence, confidencepct, path
     # Rare-bird alerts: region-rare (location model expects ~none this week)
     # or yard-rare (very few lifetime detections at this station)
     if settings_dict.get('APPRISE_NOTIFY_RARE') == "1" and is_new_visit:
-        reason = rarity_reason(sci_name, week)
+        reason = rarity_reason(sci_name, week_to_ask(date, week))
         if reason:
             send(reason)
 

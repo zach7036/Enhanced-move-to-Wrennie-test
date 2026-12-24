@@ -26,7 +26,7 @@
 set -uo pipefail
 
 MY_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
-RELEASES="https://api.github.com/repos/zach7036/Wrennie"
+RELEASES="https://api.github.com/repos/zach7036/BirdNET-Pi-Enhanced-Version"
 SIGNERS="$MY_DIR/wrennie_signers"
 STATE="${WRENNIE_MOVE_STATE:-/run/wrennie-move}"      # status.json, install.log, what was downloaded
 CONF="${WRENNIE_MOVE_CONF:-/etc/birdnet/wrennie-move.conf}"
