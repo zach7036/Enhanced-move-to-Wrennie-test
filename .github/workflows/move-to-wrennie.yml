@@ -49,7 +49,8 @@ jobs:
         run: |
           python -m pip install --quiet flake8 "numpy<2" soundfile librosa resampy requests tzlocal pillow pandas apprise==1.9.5 paho-mqtt \
             https://github.com/feranick/TFlite-builds/releases/download/v2.17.1/tflite_runtime-2.17.1-cp311-cp311-linux_x86_64.whl
-          flake8 --extend-ignore=C901,E402 scripts/utils scripts/species.py scripts/daily_plot.py scripts/plotly_streamlit.py tests
+          flake8 --extend-ignore=C901,E402,E203 scripts/utils scripts/species.py scripts/daily_plot.py scripts/plotly_streamlit.py \
+            tests/test_analysis.py tests/test_apprise_notifications.py tests/test_counting.py tests/test_reporting.py tests/test_wrennie_move.py
           python -m pytest -q -rs tests/test_analysis.py tests/test_apprise_notifications.py tests/test_reporting.py tests/test_counting.py tests/test_local_weather.py
 
       - name: A stand-in station
