@@ -1,3 +1,8 @@
+> [!IMPORTANT]
+> **Not released yet.** This is a test copy of BirdNET-Pi Enhanced v2.9.0, only here to be tested.
+> Please don't install from it. The real one is
+> [BirdNET-Pi Enhanced](https://github.com/zach7036/BirdNET-Pi-Enhanced-Version).
+
 <div align="center">
 
 # Wrennie is here
@@ -6,11 +11,11 @@
 
 [**See Wrennie**](https://zach7036.github.io/wrennie/)  ·  [**Install it**](https://zach7036.github.io/wrennie/install.html)  ·  [**Move your station over**](https://zach7036.github.io/wrennie/moving.html)  ·  [**GitHub**](https://github.com/zach7036/Wrennie)
 
-<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zach7036.github.io/wrennie/assets/img/today-dark.webp"><img src="https://zach7036.github.io/wrennie/assets/img/today.webp" width="100%" alt="Wrennie's Today page: a new bird today, the bird singing now with its photo, and the latest visits"></picture></a>
+<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/today-dark.webp"><img src="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/today.webp" width="100%" alt="Wrennie's Today page: a new bird today, the bird singing now with its photo, and the latest visits"></picture></a>
 
-<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zach7036.github.io/wrennie/assets/img/journal-dark.webp"><img src="https://zach7036.github.io/wrennie/assets/img/journal.webp" width="32%" alt="Wrennie's Journal: a day's birds, with their photos and songs"></picture></a>
-<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zach7036.github.io/wrennie/assets/img/bird-dark.webp"><img src="https://zach7036.github.io/wrennie/assets/img/bird.webp" width="32%" alt="One bird's page in Wrennie: its photo, its recordings and when it visits"></picture></a>
-<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zach7036.github.io/wrennie/assets/img/seasons-dark.webp"><img src="https://zach7036.github.io/wrennie/assets/img/seasons.webp" width="32%" alt="Wrennie's Seasons page: which weeks each bird is here"></picture></a>
+<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/journal-dark.webp"><img src="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/journal.webp" width="32%" alt="Wrennie's Journal: a day's birds, with their photos and songs"></picture></a>
+<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/bird-dark.webp"><img src="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/bird.webp" width="32%" alt="One bird's page in Wrennie: its photo, its recordings and when it visits"></picture></a>
+<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/seasons-dark.webp"><img src="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/seasons.webp" width="32%" alt="Wrennie's Seasons page: which weeks each bird is here"></picture></a>
 
 </div>
 
