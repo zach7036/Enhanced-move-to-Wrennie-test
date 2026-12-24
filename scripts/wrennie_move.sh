@@ -26,7 +26,7 @@
 set -uo pipefail
 
 MY_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
-RELEASES="https://api.github.com/repos/zach7036/BirdNET-Pi-Enhanced-Version"
+RELEASES="https://api.github.com/repos/zach7036/Wrennie"
 SIGNERS="$MY_DIR/wrennie_signers"
 STATE="${WRENNIE_MOVE_STATE:-/run/wrennie-move}"      # status.json, install.log, what was downloaded
 CONF="${WRENNIE_MOVE_CONF:-/etc/birdnet/wrennie-move.conf}"
@@ -96,9 +96,8 @@ obtain() {
   fi
   command -v ssh-keygen >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openssh-client >> "$LOG" 2>&1
   install -d -m 0700 "$dir"
-  # The repository's releases (asked again after an hour). Wrennie's newest is picked out of them
-  # below, never taken from the one GitHub calls "latest": the repository holds this app's
-  # releases too, and "latest" may name one of those.
+  # Wrennie's releases (asked again after an hour). The newest whole one is picked out of them below,
+  # never taken from the one GitHub calls "latest".
   if [[ ! -s $dir/release.json || -n "$(find "$dir/release.json" -mmin +60 2>/dev/null)" ]]; then
     if ! fetch 30 "$RELEASES/releases?per_page=100" "$dir/release.json.new"; then
       rm -f "$dir/release.json.new"
@@ -118,7 +117,7 @@ try:
 except (OSError, ValueError):
     sys.exit(1)
 # Wrennie's own, out for everyone: not a draft or a trial, tagged with a version number, and
-# carrying that version's bundle (which is what tells it from a release of this app).
+# carrying that version's bundle.
 best = None
 for release in releases if isinstance(releases, list) else []:
     try:

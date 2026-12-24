@@ -1,5 +1,33 @@
 <div align="center">
 
+# Wrennie is here
+
+### The next version of BirdNET-Pi Enhanced, written from scratch.
+
+[**See Wrennie**](https://zach7036.github.io/wrennie/)  ·  [**Install it**](https://zach7036.github.io/wrennie/install.html)  ·  [**Move your station over**](https://zach7036.github.io/wrennie/moving.html)  ·  [**GitHub**](https://github.com/zach7036/Wrennie)
+
+<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zach7036.github.io/wrennie/assets/img/today-dark.webp"><img src="https://zach7036.github.io/wrennie/assets/img/today.webp" width="100%" alt="Wrennie's Today page: a new bird today, the bird singing now with its photo, and the latest visits"></picture></a>
+
+<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zach7036.github.io/wrennie/assets/img/journal-dark.webp"><img src="https://zach7036.github.io/wrennie/assets/img/journal.webp" width="32%" alt="Wrennie's Journal: a day's birds, with their photos and songs"></picture></a>
+<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zach7036.github.io/wrennie/assets/img/bird-dark.webp"><img src="https://zach7036.github.io/wrennie/assets/img/bird.webp" width="32%" alt="One bird's page in Wrennie: its photo, its recordings and when it visits"></picture></a>
+<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zach7036.github.io/wrennie/assets/img/seasons-dark.webp"><img src="https://zach7036.github.io/wrennie/assets/img/seasons.webp" width="32%" alt="Wrennie's Seasons page: which weeks each bird is here"></picture></a>
+
+</div>
+
+- **BirdNET's newest model,** BirdNET+ V3.0, which knows nearly 10,000 birds.
+- **Made for your phone too,** with alerts sent straight to it.
+- **Your history, recordings and settings come with you,** and one button goes back to Enhanced.
+
+It's free for personal use. It needs a Raspberry Pi 4, 400 or 5 with 2 GB of memory or more.
+
+> **On a Pi 3B+ or a Zero 2 W, or happy where you are?** BirdNET-Pi Enhanced is below. It still gets
+> fixes and a small update every couple of months.
+> [Staying on Enhanced](https://zach7036.github.io/BirdNET-Pi-Enhanced-Version/staying.html)
+
+---
+
+<div align="center">
+
 # BirdNET-Pi Enhanced Version
 
 ### Turn your Raspberry Pi into an intelligent, 24/7 backyard bird observatory.
@@ -22,15 +50,6 @@ birds by sound in real time and turns every detection into something you can act
 ![The BirdNET-Pi Enhanced dashboard, showing today's story, the most recent bird with its photo and audio, station totals, and an hourly species heatmap](docs/now_page.png)
 
 </div>
-
-> [!NOTE]
-> **Wrennie is here: the next version of BirdNET-Pi Enhanced.** It names birds with BirdNET's newest
-> model, and works better on a phone. It needs a Raspberry Pi 4, 400 or 5 with 2 GB of memory or more.
-> [See what's new](https://zach7036.github.io/wrennie/) · [How moving works](https://zach7036.github.io/wrennie/moving.html)
->
-> **Staying here is fine, too.** Enhanced still gets fixes and a small update every couple of months,
-> and it runs on a Pi 3B+ and a Zero 2 W.
-> [Staying on Enhanced](https://zach7036.github.io/BirdNET-Pi-Enhanced-Version/staying.html)
 
 ---
 
