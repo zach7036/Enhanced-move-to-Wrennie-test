@@ -100,7 +100,7 @@ ask "a command that isn't one of its own" 200 "/views.php" "${AUTH[@]}" "${JAR[@
 for view in "System Controls" Services Doctor; do
   ask "$view" 200 "/?view=${view// /%20}" "${AUTH[@]}" "${JAR[@]}"
   has "$view: its buttons carry the key" "name=\"key\" value=\"$KEY\""
-  hasnt "$view: none of them is a link" "?submit="
+  if grep -qE 'href="[^"]*[?&]submit=' "$WORK/last"; then bad "$view: none of them is a link"; else ok "$view: none of them is a link"; fi
 done
 rm -f /usr/local/bin/stop_core_services.sh
 
@@ -116,7 +116,8 @@ for none in 'CADDY_PWD=' 'CADDY_PWD=""'; do
   done
 done
 cat "$WORK/conf.kept" > "$CONF"
-ask "set again, the file manager opens" 200 "/scripts/filemanager/filemanager.php" "${AUTH[@]}"
+# (It sends a first visit on to its top folder.)
+ask "set again, the file manager opens" 200 "/scripts/filemanager/filemanager.php" "${AUTH[@]}" "${JAR[@]}" -L
 hasnt "as it did" "Set a password first"
 
 echo

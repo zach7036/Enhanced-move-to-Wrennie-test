@@ -40,6 +40,8 @@ if [[ $1 == up ]]; then
   id caddy >/dev/null 2>&1 || useradd --system -g caddy -d /var/lib/caddy -s /usr/sbin/nologin caddy
   echo 'caddy ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/010_caddy-nopasswd
   chmod 0440 /etc/sudoers.d/010_caddy-nopasswd
+  # (GitHub's machines carry access lists on /home, which a Pi doesn't: with them, group write isn't.)
+  if command -v setfacl > /dev/null; then setfacl -b -k "$STATION_HOME"; fi
   chmod 0755 "$STATION_HOME"
 
   # The app, and the web folder as scripts/install_services.sh links it.

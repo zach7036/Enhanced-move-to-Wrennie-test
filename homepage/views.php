@@ -26,7 +26,7 @@ $command_asked = $_POST['submit'] ?? $_GET['submit'] ?? null;
 $site_name = get_sitename();
 $current_view = isset($_GET['view']) ? $_GET['view'] : 'Now';
 $current_subview = isset($_GET['subview']) ? $_GET['subview'] : '';
-if (is_protected_view($current_view)) {
+if (is_protected_view($current_view) || (!isset($_GET['view']) && $command_asked !== null)) {
   ensure_authenticated();
 }
 $page_title = $current_view === 'Now' ? $site_name : $current_view . ' · ' . $site_name;
