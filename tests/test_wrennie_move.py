@@ -106,6 +106,10 @@ def test_where_wrennie_is_installed_already_the_way_back_is_offered():
         "Open Wrennie without switching",
     ):
         assert said in PAGE, said
+    # Wrennie's website, to see it before moving: in a tab of its own, so a move under way stays open.
+    assert 'href="https://zach7036.github.io/wrennie/" target="_blank" rel="noopener"' in PAGE
+    # The step that takes longest says so while it runs.
+    assert "This can take several minutes with a long history." in PAGE
     assert "data-here-port=" in PAGE and "Number(page.dataset.herePort)" in SCRIPT
     # Its address is always plain http, and the Pi's own name where the page is open at another's.
     assert "data-host=" in PAGE and SCRIPT.count("wrennieOwn(") == 3

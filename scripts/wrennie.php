@@ -22,6 +22,7 @@ $wrennie_back = wrennie_here();
       <h2>Move this station to Wrennie</h2>
       <p class="wrennie-lede">Wrennie is the new app from the maker of BirdNET-Pi Enhanced. It takes over this station, on this Pi, with everything you have collected so far.</p>
     </div>
+    <a id="wrennieLook" class="wrennie-button wrennie-look" href="https://zach7036.github.io/wrennie/" target="_blank" rel="noopener" aria-label="See what Wrennie looks like (opens in a new tab)">See what Wrennie looks like <span aria-hidden="true">&#8599;</span></a>
   </header>
 
   <section id="wrennieBack" class="wrennie-card wrennie-decide" hidden>
@@ -95,7 +96,7 @@ $wrennie_back = wrennie_here();
     <ol class="wrennie-steps" id="wrennieSteps">
       <li data-step="download"><span class="wrennie-dot" aria-hidden="true"></span><span>Downloading Wrennie</span></li>
       <li data-step="install"><span class="wrennie-dot" aria-hidden="true"></span><span>Installing Wrennie</span></li>
-      <li data-step="history"><span class="wrennie-dot" aria-hidden="true"></span><span>Bringing over your history, settings and recordings</span></li>
+      <li data-step="history"><span class="wrennie-dot" aria-hidden="true"></span><span>Bringing over your history, settings and recordings<small>This can take several minutes with a long history. It&rsquo;s normal for it to stay on this step for a while.</small></span></li>
       <li data-step="model"><span class="wrennie-dot" aria-hidden="true"></span><span>Downloading the BirdNET model V3.0</span></li>
       <li data-step="start"><span class="wrennie-dot" aria-hidden="true"></span><span>Starting Wrennie</span></li>
       <li data-step="takeover"><span class="wrennie-dot" aria-hidden="true"></span><span>Trying the microphone and taking over</span></li>

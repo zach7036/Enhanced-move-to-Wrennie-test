@@ -118,6 +118,7 @@
         if (never) {
           retryButton.hidden = true;
           grid.hidden = true;
+          el('wrennieLook').hidden = true;
           heading.textContent = 'Wrennie';
           lede.textContent = 'Wrennie is the new app from the maker of BirdNET-Pi Enhanced.';
           stands.parentElement.hidden = !stands.textContent;
@@ -354,6 +355,7 @@
   function showBack() {
     el('wrennieIntro').hidden = true;
     el('wrennieBack').hidden = false;
+    el('wrennieLook').hidden = true;  // (the real one is a button away)
     heading.textContent = 'Switch back to Wrennie';
     page.querySelector('.wrennie-kicker').textContent = 'Wrennie is installed on this Pi';
     lede.textContent = 'BirdNET-Pi Enhanced is running the station just now. Wrennie can take over again whenever you like, and you can come back here the same way.';

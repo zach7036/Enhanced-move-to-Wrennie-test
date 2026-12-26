@@ -132,11 +132,18 @@ test('a Pi that can move: looked at, moved, and Wrennie opened with its setup co
   assert.equal(await page.locator('#wrennieStart').isEnabled(), true);
   assert.equal(await page.locator('#wrennieShare').isVisible(), false);
   assert.equal((await page.locator('#wrennieStands').textContent()).trim(), 'Nothing changes until you press the button.');
+  const look = page.getByRole('link', {name: /See what Wrennie looks like/});
+  assert.equal(await look.getAttribute('href'), 'https://zach7036.github.io/wrennie/');
+  assert.equal(await look.getAttribute('target'), '_blank');
 
   await press(page, 'Move to Wrennie');
   await page.locator('#wrennieProgress').waitFor();
   assert.equal(await page.locator('#wrennieIntro').isVisible(), false);
   await page.locator('#wrennieSteps li.wrennie-now').first().waitFor();
+  // (Read in one go: the steps move on meanwhile.)
+  const [said, running] = await page.locator('#wrennieSteps li[data-step="history"]').evaluate(item =>
+    [item.querySelector('small').offsetHeight > 0, item.classList.contains('wrennie-now')]);
+  assert.equal(said, running, 'that a step takes long is said only while it runs');
   await page.locator('#wrennieSteps li[data-step="install"].wrennie-done').waitFor({timeout: 30000});
   const code = (await page.locator('#wrennieCode strong').textContent()).trim();
   assert.match(code, CODE);
@@ -216,6 +223,7 @@ test('a Pi that can never run Wrennie is told so plainly: nothing to press, and 
   assert.equal(await page.locator('#wrennieStart').isVisible(), false);
   assert.equal(await page.locator('#wrennieRetry').isVisible(), false);
   assert.equal(await page.locator('.wrennie-grid').isVisible(), false);
+  assert.equal(await page.locator('#wrennieLook').isVisible(), false);
   assert.equal((await page.locator('.wrennie-head h2').textContent()).trim(), 'Wrennie');
   await page.goto(base + '/');
   await page.locator('.views').first().waitFor();
@@ -238,6 +246,7 @@ test('where Wrennie is installed already, the notice and the page are the way ba
   await back.waitFor();
   assert.equal((await page.locator('.wrennie-head h2').textContent()).trim(), 'Switch back to Wrennie');
   assert.equal(await page.locator('#wrennieIntro').isVisible(), false);
+  assert.equal(await page.locator('#wrennieLook').isVisible(), false, 'no website to look at Wrennie on: it is here');
   assert.match(await back.textContent(), /Wrennie is already on this Pi/);
   assert.match(await back.textContent(), /If it hears nothing, Enhanced is started again as it was\./);
   assert.equal(await page.locator('#wrennieOpen').getAttribute('href'), 'http://127.0.0.1:8391/');
