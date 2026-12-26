@@ -152,10 +152,10 @@
         + '% full by deleting its oldest recordings. Making room for Wrennie means it deletes about ' + amount + ' GB more of them.'
         + ' Only the sound goes: every detection stays in your history.'
         + (data.protects ? ' Protected recordings (' + data.protects + ') are never deleted.' : '')
-        + ' Tick here to allow it.';
+        + ' Check this box to allow it.';
       shareOk.checked = false;
       share.hidden = false;
-      stands.textContent = 'Nothing changes until you tick the box and press the button.';
+      stands.textContent = 'Nothing changes until you check the box and press the button.';
     }
     ready();
   }
@@ -203,6 +203,15 @@
     // (A Wrennie that is switched back to was set up long ago: it opens at its front page.)
     if (back) return '/';
     return path + (code ? '#code=' + encodeURIComponent(code) : '');
+  }
+
+  // Wrennie's own address, which is plain http. This page's name for the Pi does for it, unless the page
+  // is open at an address that is passed on to it (https, Tailscale's): that has no such port, so the
+  // Pi's name on the home network is used.
+  function wrennieOwn(path) {
+    const passedOn = location.protocol === 'https:' || /\.ts\.net$/i.test(location.hostname);
+    const home = (page.dataset.host || '').split('.')[0];
+    return 'http://' + (passedOn && home ? home + '.local' : location.hostname) + ':' + port + path;
   }
 
   function after(label, href) {
@@ -265,7 +274,7 @@
       el('wrennieProgressTitle').textContent = 'Wrennie is installed. Enhanced still runs this station';
       note.textContent = '';
       say(result, 'unsure', 'Wrennie couldn’t take over by itself', [status.message || '', 'Nothing of Enhanced’s was changed, and it is listening as before. You finish the move in Wrennie: Settings, then Advanced.']);
-      after('Open Wrennie', location.protocol + '//' + location.hostname + ':' + port + wrennieAt('/setup'));
+      after('Open Wrennie', wrennieOwn(wrennieAt('/setup')));
       showLog(status.log);
       return false;
     }
@@ -348,7 +357,7 @@
     heading.textContent = 'Switch back to Wrennie';
     page.querySelector('.wrennie-kicker').textContent = 'Wrennie is installed on this Pi';
     lede.textContent = 'BirdNET-Pi Enhanced is running the station just now. Wrennie can take over again whenever you like, and you can come back here the same way.';
-    el('wrennieOpen').href = location.protocol + '//' + location.hostname + ':' + port + '/';
+    el('wrennieOpen').href = wrennieOwn('/');
   }
 
   function showSwitching() {

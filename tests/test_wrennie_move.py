@@ -47,7 +47,7 @@ def test_nothing_unsigned_from_the_internet_is_run():
 
 def test_the_installer_is_the_one_judge():
     assert 'bash "$INSTALLER" --check' in MOVER and '--progress "$STATE/status.json"' in MOVER
-    assert "--share-disk" in MOVER and "SHARE=1" in MOVER  # only when its owner ticked the box
+    assert "--share-disk" in MOVER and "SHARE=1" in MOVER  # only when its owner checked the box
     for decides in ("MemTotal", "df -", "arecord", "systemctl stop", "systemctl mask"):
         assert decides not in MOVER, decides
     # The setup code is the page's to hand over: never in the log, never on a command line.
@@ -107,6 +107,9 @@ def test_where_wrennie_is_installed_already_the_way_back_is_offered():
     ):
         assert said in PAGE, said
     assert "data-here-port=" in PAGE and "Number(page.dataset.herePort)" in SCRIPT
+    # Its address is always plain http, and the Pi's own name where the page is open at another's.
+    assert "data-host=" in PAGE and SCRIPT.count("wrennieOwn(") == 3
+    assert "location.protocol + '//' + location.hostname + ':' + port" not in SCRIPT
     # Only where Wrennie is installed, and only its owner (the same guard as the move).
     switch = API[API.index("if ($action === 'switch') {") : API.index("// Its own unit")]
     assert "if (wrennie_here() === null) wrennie_json(['started' => false" in switch and "409" in switch

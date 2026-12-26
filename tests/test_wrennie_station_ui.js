@@ -150,7 +150,7 @@ test('a Pi that can move: looked at, moved, and Wrennie opened with its setup co
   assert.equal(ran.share, '0');
 });
 
-test('a nearly full disk: nothing starts until the box is ticked, and a move that can\'t take over says so', {skip}, async t => {
+test('a nearly full disk: nothing starts until the box is checked, and a move that can\'t take over says so', {skip}, async t => {
   installer('beside', 1, {...CAN_MOVE, share: true, share_mb: 1536, protects: 'the best few of each bird'});
   const page = await station(t);
   await page.goto(base + '/?view=Wrennie');
@@ -161,8 +161,8 @@ test('a nearly full disk: nothing starts until the box is ticked, and a move tha
   assert.match(asked, /keeps it under 95% full by deleting its oldest recordings/);
   assert.match(asked, /deletes about 1\.5 GB more of them\. Only the sound goes: every detection stays in your history\./);
   assert.match(asked, /Protected recordings \(the best few of each bird\) are never deleted\./);
-  assert.equal(await page.locator('#wrennieStart').isDisabled(), true, 'nothing to press until the box is ticked');
-  assert.equal((await page.locator('#wrennieStands').textContent()).trim(), 'Nothing changes until you tick the box and press the button.');
+  assert.equal(await page.locator('#wrennieStart').isDisabled(), true, 'nothing to press until the box is checked');
+  assert.equal((await page.locator('#wrennieStands').textContent()).trim(), 'Nothing changes until you check the box and press the button.');
   await page.locator('#wrennieShareOk').check();
   assert.equal(await page.locator('#wrennieStart').isEnabled(), true);
 
